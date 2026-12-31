@@ -15,6 +15,7 @@ import java.io.*;
 public class MainActivity extends Activity {
     private WebView web;
     private ValueCallback<Uri[]> picker;
+    private final android.util.LruCache<String, byte[]> icons = new android.util.LruCache<>(200);
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -26,6 +27,9 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient() {
             @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
                 if (!"icon.local".equals(r.getUrl().getHost())) return null;
+                String key = r.getUrl().getLastPathSegment();
+                byte[] hit = icons.get(key);
+                if (hit != null) return new WebResourceResponse("image/png", null, new ByteArrayInputStream(hit));
                 try {
                     Drawable d = getPackageManager().getApplicationIcon(r.getUrl().getLastPathSegment());
                     Bitmap bm = Bitmap.createBitmap(144, 144, Bitmap.Config.ARGB_8888);
@@ -33,6 +37,7 @@ public class MainActivity extends Activity {
                     d.draw(new Canvas(bm));
                     ByteArrayOutputStream out = new ByteArrayOutputStream();
                     bm.compress(Bitmap.CompressFormat.PNG, 100, out);
+                    icons.put(key, out.toByteArray());
                     return new WebResourceResponse("image/png", null, new ByteArrayInputStream(out.toByteArray()));
                 } catch (Exception e) { return null; }
             }
@@ -62,8 +67,25 @@ public class MainActivity extends Activity {
         }
     }
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); web.evaluateJavascript("home()", null); }
-    @Override protected void onResume() { super.onResume(); web.evaluateJavascript("window.refresh&&(theme(),refresh())", null); }
+    @Override protected void onResume() { super.onResume(); web.evaluateJavascript("window.resume&&resume()", null); }
     @Override public void onBackPressed() { web.evaluateJavascript("home()", null); }
+
+    @JavascriptInterface public String device() {
+        android.app.ActivityManager.MemoryInfo m = new android.app.ActivityManager.MemoryInfo();
+        ((android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE)).getMemoryInfo(m);
+        StatFs f = new StatFs(Environment.getDataDirectory().getPath());
+        android.util.DisplayMetrics d = new android.util.DisplayMetrics();
+        getWindowManager().getDefaultDisplay().getRealMetrics(d);
+        int bat = ((BatteryManager) getSystemService(BATTERY_SERVICE)).getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);
+        String[][] rows = {
+            {"Модель", Build.MODEL}, {"Производитель", Build.MANUFACTURER}, {"Процессор", Build.HARDWARE},
+            {"Оперативная память", gb(m.totalMem)}, {"Память, свободно", gb(f.getAvailableBytes()) + " из " + gb(f.getTotalBytes())},
+            {"Экран", d.widthPixels + " × " + d.heightPixels}, {"Батарея", bat + "%"} };
+        JSONArray list = new JSONArray();
+        for (String[] r : rows) list.put(new JSONArray().put(r[0]).put(r[1]));
+        return list.toString();
+    }
+    private String gb(long b) { return String.format("%.1f ГБ", b / 1073741824.0); }
 
     @JavascriptInterface public String apps() {
         PackageManager pm = getPackageManager();
@@ -88,9 +110,12 @@ public class MainActivity extends Activity {
         return c.toString();
     }
 
-    @JavascriptInterface public void open(String p) {
+    @JavascriptInterface public void open(String p, double x, double y, double w, double h) {
         Intent i = getPackageManager().getLaunchIntentForPackage(p);
-        if (i != null) startActivity(i);
+        if (i == null) return;
+        float k = getResources().getDisplayMetrics().density;
+        runOnUiThread(() -> startActivity(i, android.app.ActivityOptions.makeClipRevealAnimation(
+            web, (int)(x * k), (int)(y * k), (int)(w * k), (int)(h * k)).toBundle()));
     }
     @JavascriptInterface public void info(String p) {
         startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + p)));

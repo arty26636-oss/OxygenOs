@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
-<title>OlivOs</title>
+<title>JokeOs</title>
 <meta name="claude:search" content="Лаунчер в стиле Material You и жидкого стекла: часы, сетка приложений, шторка с поиском, перетаскивание значков на пружинах и настройки.">
 <style>
 :root{--a:#ffb59a;--b:#7a4bd0;--c:#2a1745;--s:#fbeee9;--on:#2b1a14}
@@ -114,25 +114,44 @@ body.dunes #time{font-weight:700}
 #pad .keys button{height:76px;border-radius:50%;background:#ffffff1a;text-align:center;font-size:26px;padding:0}
 #pad svg{width:280px;height:280px;touch-action:none}
 #dots{font-size:28px;letter-spacing:10px;height:36px}
+.sheet{backdrop-filter:none!important;background:color-mix(in srgb,var(--c) 96%,#000)!important;will-change:transform;contain:layout paint}
+body.paper .sheet{background:#17181b!important}
+#wall{filter:none!important;will-change:transform}
+#wall::after{content:"";position:absolute;inset:0;background:#000;opacity:calc(1 - var(--dim,1))}
+#home{will-change:transform,opacity}
+#all .app{content-visibility:auto;contain-intrinsic-size:auto 82px}
+#lock.moving #lt div{backdrop-filter:none}
+.pk-clean i{background:#fff;color:#1d3f8f;box-shadow:0 4px 12px #06164033}
+#clock{text-align:left;padding-left:14px;text-shadow:none}
+#time{font-size:64px;font-weight:500;letter-spacing:-2px}
+#date{font-size:16px;opacity:.9}
+#find{align-self:center;text-align:center;padding:8px 26px;margin-bottom:14px;border-radius:20px;background:#ffffff2e;font-size:13px}
+#dock{background:none;border:0;box-shadow:none;backdrop-filter:none;padding:0 0 6px}
+#dock:empty{display:none}
+#set .tabs{overflow-x:auto;touch-action:pan-x;flex-shrink:0;white-space:nowrap}
+#set>*{flex-shrink:0}
+.about{text-align:center;padding:26px;border-radius:24px;background:#ffffff14}
+.about b{display:block;font-size:42px;font-weight:600}
+.about small{opacity:.6;font-size:14px}
 </style></head><body>
 <div id="wall"></div>
-<div id="home"><div id="clock"><div id="time"></div><div id="date"></div></div><div id="fav" class="grid"></div><div id="dock" class="grid glass"></div></div>
+<div id="home"><div id="clock"><div id="time"></div><div id="date"></div></div><div id="fav" class="grid"></div><button id="find">Поиск</button><div id="dock" class="grid glass"></div></div>
 <button id="gear" class="glass">Настройки</button>
 <div id="drawer" class="sheet glass"><input id="q" type="search" placeholder="Поиск приложений"><div id="all" class="grid"></div></div>
 <div id="set" class="sheet glass"></div><div id="store" class="sheet glass"></div><input id="file" type="file" accept="image/*" hidden>
 <div id="lock" class="full"><div id="ld"></div><div id="lt"></div><p style="margin-top:auto">Смахни вверх</p></div>
 <div id="appwin" class="full"></div>
-<div id="welcome" class="full"><h1>OlivOs</h1><p>Лаунчер с жидким стеклом и Material You.</p><p>Свайп вверх открывает все приложения. Удержание значка открывает меню и перетаскивание. Темы, значки и экраны блокировки лежат в XTheme, всё остальное под значком OlivOs.</p><button id="start" class="main">Начать</button></div>
+<div id="welcome" class="full"><h1>JokeOs</h1><p>Лаунчер с жидким стеклом и Material You.</p><p>Свайп вверх открывает все приложения. Удержание значка открывает меню и перетаскивание. Темы, значки и экраны блокировки лежат в XTheme, всё остальное там же, в XTheme.</p><button id="start" class="main">Начать</button></div>
 <div id="rec" class="full"></div><div id="pad" class="full"></div>
 <div id="nav"><button id="nr" aria-label="Недавние"><svg viewBox="0 0 20 20"><rect x="3" y="3" width="14" height="14" rx="1"/></svg></button><button id="nh" aria-label="Домой"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8"/></svg></button><button id="nb" aria-label="Назад"><svg viewBox="0 0 20 20"><path d="M3 10L16 2v16z"/></svg></button></div>
-<div id="menu"></div>
+<input id="iconFile" type="file" accept="image/*" hidden><div id="menu"></div>
 <script>
 const $=id=>document.getElementById(id), N=window.Native;
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 let apps=[], fav=load('fav2',null), dock=load('dock2',null);
-const DEF={speed:1,damp:1,cols:4,is:56,gap:16,labels:true,clock:true,dock:true,glass:true,bl:14,al:.15,dim:1,zoom:true,vib:true,sec:false,h12:false,lock:true,theme:'glass',pack:'glass',ls:'long',r:'28%'};
-const S={...DEF,...load('cfg4',{})};
+const DEF={speed:1,damp:1,cols:4,is:56,gap:16,labels:true,clock:true,dock:true,glass:true,bl:14,al:.15,dim:1,zoom:true,vib:true,sec:false,h12:false,lock:true,theme:'silk',pack:'clean',ls:'long',r:'32%'};
+const S={...DEF,...load('cfg5',{})};
 
 // пружины: одна общая петля, работает только пока что-то движется
 const live=new Set(); let last=0;
@@ -156,17 +175,19 @@ const drawer={y:1.05}, sett={y:1.05};
 function paint(el,o){el.style.transform=`translateY(${o.y*100}%)`; if(el===$('drawer')){const d=Math.max(0,1-o.y);$('home').style.transform=`scale(${1-.08*d})`;$('home').style.opacity=1-d*.8;$('wall').style.transform=`scale(${S.zoom?1+.08*d:1})`}}
 function sheet(el,o,open,v=0){spring(o,'y',open?0:1.05,()=>paint(el,o),260,30,v)}
 
-const G={"Телефон": "M6 3l3 5-2 2c2 4 3 5 7 7l2-2 5 3c-1 5-6 4-9 2S4 12 3 8c0-3 1-4 3-5z", "Сообщения": "M3 4h18v13H9l-5 4v-4H3z", "Браузер": "M12 2a10 10 0 100 20 10 10 0 000-20zM2 12h20M12 2c-7 6-7 14 0 20 7-6 7-14 0-20", "Камера": "M3 8h4l2-3h6l2 3h4v11H3zM12 10a3.5 3.5 0 100 7 3.5 3.5 0 000-7", "Галерея": "M3 4h18v16H3zM4 18l5-6 4 4 3-3 4 5M16 8h.1", "Музыка": "M9 18V5l11-2v13M9 18a3 3 0 11-6 0 3 3 0 016 0zM20 16a3 3 0 11-6 0 3 3 0 016 0z", "Карты": "M12 22s7-7 7-13a7 7 0 10-14 0c0 6 7 13 7 13zM12 7v4M10 9h4", "Часы": "M12 2a10 10 0 100 20 10 10 0 000-20zM12 6v6l4 3", "Заметки": "M5 3h14v18H5zM8 8h8M8 12h8M8 16h4", "Почта": "M3 5h18v14H3zM3 6l9 8 9-8", "Файлы": "M3 6h7l2 3h9v11H3z", "Погода": "M7 19h11a4 4 0 000-8 6 6 0 00-11-1 4.5 4.5 0 000 9z", "OlivOs": "M4 6h16M4 12h16M4 18h16M9 4v4M15 10v4M8 16v4", "XTheme": "M4 8h16l-1 13H5zM8 8a4 4 0 018 0"};
-const F={'Телефон':'M7 2h10a2 2 0 012 2v16a2 2 0 01-2 2H7a2 2 0 01-2-2V4a2 2 0 012-2zm3 16v2h4v-2z','Сообщения':'M12 3c6 0 10 3.500 10 8s-4 8-10 8c-1 0-2 0-3-.4L4 21l1.500-4C3 15.500 2 13.500 2 11c0-4.500 4-8 10-8z','Браузер':'M12 2a10 10 0 100 20 10 10 0 000-20zm5 5l-3 7-7 3 3-7z','Камера':'M8 4h8l2 3h4v13H2V7h4zm4 5a4.500 4.500 0 100 9 4.500 4.500 0 000-9z','Галерея':'M3 3h18v18H3zm3 14h12l-4-7-3 5-2-2.500zM8.500 6a1.800 1.800 0 100 3.600 1.800 1.800 0 000-3.600z','Музыка':'M2 10h3v4H2zM7 6h3v12H7zM12 2h3v20h-3zM17 8h3v8h-3z','Карты':'M2 5l6-2 8 3 6-2v15l-6 2-8-3-6 2z','Часы':'M12 2a10 10 0 100 20 10 10 0 000-20zm-1 4h2v5.500l4 2.500-1 1.700-5-3z','Заметки':'M4 2h12l4 4v16H4zm3 7v2h10V9zm0 5v2h10v-2z','Почта':'M2 5h20l-10 7zM2 8l10 7 10-7v11H2z','Файлы':'M2 4h8l2 3h10v3H2zM2 11h20v9H2z','Погода':'M8 3a5 5 0 110 10A5 5 0 018 3zm3 9a5 5 0 019 1 4 4 0 01-1 8H9a4.500 4.500 0 012-9z','OlivOs':'M12 2C20 6 20 18 12 22 4 18 4 6 12 2zm-1 5v13h2V7z','XTheme':'M3 3h8v8H3zM17 2l5 5-5 5-5-5zM3 13h8v8H3zM13 13h8v8h-8z'};
-function glyph(name,pack){const solid=pack==='glass'||pack==='flat'||pack==='mono', p=(solid?F:G)[name];
+const G={"Телефон": "M6 3l3 5-2 2c2 4 3 5 7 7l2-2 5 3c-1 5-6 4-9 2S4 12 3 8c0-3 1-4 3-5z", "Сообщения": "M3 4h18v13H9l-5 4v-4H3z", "Браузер": "M12 2a10 10 0 100 20 10 10 0 000-20zM2 12h20M12 2c-7 6-7 14 0 20 7-6 7-14 0-20", "Камера": "M3 8h4l2-3h6l2 3h4v11H3zM12 10a3.5 3.5 0 100 7 3.5 3.5 0 000-7", "Галерея": "M3 4h18v16H3zM4 18l5-6 4 4 3-3 4 5M16 8h.1", "Музыка": "M9 18V5l11-2v13M9 18a3 3 0 11-6 0 3 3 0 016 0zM20 16a3 3 0 11-6 0 3 3 0 016 0z", "Карты": "M12 22s7-7 7-13a7 7 0 10-14 0c0 6 7 13 7 13zM12 7v4M10 9h4", "Часы": "M12 2a10 10 0 100 20 10 10 0 000-20zM12 6v6l4 3", "Заметки": "M5 3h14v18H5zM8 8h8M8 12h8M8 16h4", "Почта": "M3 5h18v14H3zM3 6l9 8 9-8", "Файлы": "M3 6h7l2 3h9v11H3z", "Погода": "M7 19h11a4 4 0 000-8 6 6 0 00-11-1 4.5 4.5 0 000 9z", "Настройки": "M4 6h16M4 12h16M4 18h16M9 4v4M15 10v4M8 16v4", "XTheme": "M4 8h16l-1 13H5zM8 8a4 4 0 018 0"};
+const F={'Телефон':'M7 2h10a2 2 0 012 2v16a2 2 0 01-2 2H7a2 2 0 01-2-2V4a2 2 0 012-2zm3 16v2h4v-2z','Сообщения':'M12 3c6 0 10 3.500 10 8s-4 8-10 8c-1 0-2 0-3-.4L4 21l1.500-4C3 15.500 2 13.500 2 11c0-4.500 4-8 10-8z','Браузер':'M12 2a10 10 0 100 20 10 10 0 000-20zm5 5l-3 7-7 3 3-7z','Камера':'M8 4h8l2 3h4v13H2V7h4zm4 5a4.500 4.500 0 100 9 4.500 4.500 0 000-9z','Галерея':'M3 3h18v18H3zm3 14h12l-4-7-3 5-2-2.500zM8.500 6a1.800 1.800 0 100 3.600 1.800 1.800 0 000-3.600z','Музыка':'M2 10h3v4H2zM7 6h3v12H7zM12 2h3v20h-3zM17 8h3v8h-3z','Карты':'M2 5l6-2 8 3 6-2v15l-6 2-8-3-6 2z','Часы':'M12 2a10 10 0 100 20 10 10 0 000-20zm-1 4h2v5.500l4 2.500-1 1.700-5-3z','Заметки':'M4 2h12l4 4v16H4zm3 7v2h10V9zm0 5v2h10v-2z','Почта':'M2 5h20l-10 7zM2 8l10 7 10-7v11H2z','Файлы':'M2 4h8l2 3h10v3H2zM2 11h20v9H2z','Погода':'M8 3a5 5 0 110 10A5 5 0 018 3zm3 9a5 5 0 019 1 4 4 0 01-1 8H9a4.500 4.500 0 012-9z','Настройки':'M12 2C20 6 20 18 12 22 4 18 4 6 12 2zm-1 5v13h2V7z','XTheme':'M3 3h8v8H3zM17 2l5 5-5 5-5-5zM3 13h8v8H3zM13 13h8v8h-8z'};
+function glyph(name,pack){const solid=pack==='clean'||pack==='glass'||pack==='flat'||pack==='mono', p=(solid?F:G)[name];
   return p?`<svg viewBox="0 0 24 24"${solid?' style="fill:currentColor;stroke:none;fill-rule:evenodd"':''}><path d="${p}"/></svg>`:''}
 const hue=n=>[...n].reduce((h,c)=>h+c.charCodeAt(0)*7,0)%360;
+let icons=load('icons',{}), hidden=load('hidden',[]), iconFor=null;
 function node(a){
   const d=document.createElement('div'); d.className='app'; d.dataset.p=a.p; d.s=1;
   const own=a.p.startsWith('os:'), path=own||S.pack!=='system'?glyph(a.n,S.pack):'';
   let ic;
-  if(path){ic=document.createElement('i');ic.innerHTML=path}
-  else if(N){ic=document.createElement('img');ic.src='https://icon.local/'+a.p;ic.loading='lazy'}
+  if(icons[a.p]){ic=document.createElement('img');ic.src=icons[a.p]}
+  else if(path){ic=document.createElement('i');ic.innerHTML=path}
+  else if(N){ic=document.createElement('img');ic.src='https://icon.local/'+a.p;ic.decoding='async'}
   else {ic=document.createElement('i');ic.textContent=a.n[0]}
   ic.style.setProperty('--h',[...a.n].reduce((h,c)=>h+c.charCodeAt(0)*7,0)%360);
   const n=document.createElement('span'); n.textContent=a.n; d.append(ic,n); return d;
@@ -178,22 +199,26 @@ function render(){
   b.className='pk-'+(S.pack==='system'?'mono':S.pack)+(N?'':' demo')+' '+S.theme+(S.theme==='paper'&&!load('wall',null)?' light':'');
   for(const [k,v] of [['plain',!S.glass],['nolabel',!S.labels],['noclock',!S.clock],['nodock',!S.dock]]) b.classList.toggle(k,v);
   $('lock').classList.remove('long','thin','stack','bold'); $('lock').classList.add(S.ls);
+  if(!load('hasSet',0)){fav??=[];if(!fav.includes('os:set'))fav.push('os:set');save('fav2',fav);save('hasSet',1)}
   fill($('fav'),fav); fill($('dock'),dock); search(); tick();
 }
-function search(){const q=$('q').value.toLowerCase();fill($('all'),apps.filter(a=>a.n.toLowerCase().includes(q)).map(a=>a.p))}
+function search(){const q=$('q').value.toLowerCase();fill($('all'),apps.filter(a=>!hidden.includes(a.p)&&a.n.toLowerCase().includes(q)).map(a=>a.p))}
+let lastApps='';
+function resume(){ if(!N)return; if(N.apps()!==lastApps){theme();refresh()} tick(); const o={s:1.08}; spring(o,'s',1,()=>$('fav').style.scale=$('dock').style.scale=o.s,260,24) }
 function refresh(){
-  apps=N?JSON.parse(N.apps()):['Телефон','Сообщения','Браузер','Камера','Галерея','Музыка','Карты','Часы','Заметки','Почта','Файлы','Погода'].map((n,i)=>({p:'demo'+i,n}));
-  apps.push({p:'os:set',n:'OlivOs'},{p:'os:store',n:'XTheme'});
+  apps=N?JSON.parse(lastApps=N.apps()):[];
+  apps.push({p:'os:set',n:'Настройки'},{p:'os:store',n:'XTheme'});
   apps.sort((a,b)=>a.n.localeCompare(b.n,'ru'));
   const by=(...n)=>n.map(x=>apps.find(a=>a.n===x)?.p).filter(Boolean);
-  fav??=by('Галерея','Заметки','XTheme','OlivOs'); dock??=by('Телефон','Сообщения','Браузер','Камера'); if(!dock.length) dock=apps.slice(0,4).map(a=>a.p); render();
+  fav??=by('Галерея','Заметки','XTheme'); dock??=by('Телефон','Сообщения','Браузер','Камера'); if(!dock.length) dock=apps.filter(a=>!a.p.startsWith('os:')).slice(0,4).map(a=>a.p); render();
 }
-const THEMES={glass:['Аврора','#7ef7d4','#7357ff','#0b1030','#eef0ff','#141a45'],neon:['Неон','#ff2fa8','#00e5ff','#05050a','#101018','#e8faff'],dunes:['Дюны','#ffb36b','#d9475f','#2b1442','#fff1e6','#3a1530'],paper:['Бумага','#d9d4c7','#8a867c','#eceae3','#ffffff','#141414'],you:['Material You','#8f9bb3','#45506a','#10131a','#eef0f6','#161b28']};
+const THEMES={silk:['Шёлк','#8fc1ff','#2f5fd0','#0c1736','#f4f7ff','#14213f'],glass:['Аврора','#7ef7d4','#7357ff','#0b1030','#eef0ff','#141a45'],neon:['Неон','#ff2fa8','#00e5ff','#05050a','#101018','#e8faff'],dunes:['Дюны','#ffb36b','#d9475f','#2b1442','#fff1e6','#3a1530'],paper:['Бумага','#d9d4c7','#8a867c','#eceae3','#ffffff','#141414'],you:['Material You','#8f9bb3','#45506a','#10131a','#eef0f6','#161b28']};
 // каждая тема: значки, форма, часы
-const LOOK={glass:['glass','30%','long'],neon:['neon','50%','thin'],dunes:['flat','22%','stack'],paper:['ink','12%','bold'],you:['mono','50%','long']};
+const LOOK={silk:['clean','32%','long'],glass:['glass','30%','long'],neon:['neon','50%','thin'],dunes:['flat','22%','stack'],paper:['ink','12%','bold'],you:['mono','50%','long']};
 const art=b=>`url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 195" preserveAspectRatio="xMidYMid slice">'+b+'</svg>')}")`;
 const WALL={
-glass:art('<filter id="f" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="9"/></filter><path fill="#0b1030" d="M0 0h90v195H0z"/><g filter="url(#f)" fill="none" stroke-width="22"><path stroke="#7357ff" d="M-10 60Q40 20 100 90"/><path stroke="#7ef7d4" d="M-10 130Q50 70 100 140"/><path stroke="#ff6ec4" d="M-10 190Q40 130 100 185"/></g>'),
+silk:art('<linearGradient id="a" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#9ecbff"/><stop offset="1" stop-color="#173a8c"/></linearGradient><linearGradient id="b" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".55"/></linearGradient><path fill="url(#a)" d="M0 0h90v195H0z"/><path fill="url(#b)" d="M-10 150C20 80 60 130 100 40V95C65 160 25 120-10 190Z"/><path fill="url(#b)" opacity=".6" d="M-10 185C30 120 55 180 100 105V140C60 205 30 160-10 215Z"/>'),
+glass:art('<radialGradient id="p"><stop stop-color="#7357ff"/><stop offset="1" stop-color="#7357ff" stop-opacity="0"/></radialGradient><radialGradient id="m"><stop stop-color="#7ef7d4"/><stop offset="1" stop-color="#7ef7d4" stop-opacity="0"/></radialGradient><radialGradient id="k"><stop stop-color="#ff6ec4"/><stop offset="1" stop-color="#ff6ec4" stop-opacity="0"/></radialGradient><path fill="#0b1030" d="M0 0h90v195H0z"/><ellipse cx="70" cy="55" rx="80" ry="55" fill="url(#p)"/><ellipse cx="10" cy="115" rx="75" ry="50" fill="url(#m)" opacity=".8"/><ellipse cx="65" cy="175" rx="80" ry="55" fill="url(#k)"/>'),
 neon:art('<path fill="#05050a" d="M0 0h90v195H0z"/><circle cx="45" cy="92" r="27" fill="#ff2fa8"/><path stroke="#05050a" stroke-width="2" d="M15 90h60M15 98h60M15 106h60M15 113h60"/><path fill="#05050a" d="M0 119h90v76H0z"/><path stroke="#00e5ff" stroke-width=".4" fill="none" d="M0 120h90M0 126h90M0 136h90M0 152h90M0 175h90M45 120v75M45 120L22 195M45 120L68 195M45 120L-10 195M45 120L100 195M45 120L-10 150M45 120L100 150"/>'),
 dunes:art('<path fill="#ffb36b" d="M0 0h90v195H0z"/><circle cx="62" cy="72" r="15" fill="#fff0c9"/><path fill="#ef7a5a" d="M0 108Q25 82 50 105T90 96V195H0z"/><path fill="#c2415f" d="M0 130Q30 105 58 132T90 126V195H0z"/><path fill="#6d2459" d="M0 158Q20 132 52 155T90 148V195H0z"/><path fill="#2b1442" d="M0 178Q40 158 90 180V195H0z"/>'),
 paper:art('<path fill="#eceae3" d="M0 0h90v195H0z"/><circle cx="68" cy="58" r="30" fill="#e2492f"/><path fill="none" stroke="#141414" stroke-width=".5" d="M0 120Q30 90 90 112M0 127Q30 97 90 119M0 134Q30 104 90 126M0 141Q30 111 90 133"/>')};
@@ -211,7 +236,8 @@ function launch(el){
   bounce(el,1,9); const id=el.dataset.p;
   if(id==='os:set'){build();return sheet($('set'),sett,true)}
   if(id==='os:store'){shop();return sheet($('store'),stor,true)}
-  const r=el.firstChild.getBoundingClientRect(), w=document.createElement('div'), o={p:0};
+  const r=el.firstChild.getBoundingClientRect(); if(N){N.open(id,r.x,r.y,r.width,r.height);return}
+  const w=document.createElement('div'), o={p:0};
   w.style.cssText=`position:fixed;z-index:8;left:${r.x}px;top:${r.y}px;width:${r.width}px;height:${r.height}px;border-radius:18px;background:var(--s)`;
   document.body.append(w);
   spring(o,'p',1,()=>w.style.transform=`translate(${(innerWidth/2-r.x-r.width/2)*o.p}px,${(innerHeight/2-r.y-r.height/2)*o.p}px) scale(${1+(innerWidth/r.width-1)*o.p},${1+(innerHeight/r.height-1)*o.p})`,420,36);
@@ -229,6 +255,9 @@ function showMenu(el){
   const p=el.dataset.p, m=$('menu'), items=[];
   const toggle=(list,key,label,max)=>{const has=list.includes(p); items.push([(has?'Убрать ':'Добавить ')+label,()=>{if(has)list.splice(list.indexOf(p),1);else if(list.length<max)list.push(p);save(key+'2',list);render()}])};
   toggle(fav,'fav','с экрана',16); toggle(dock,'dock','в док',5);
+  items.push(['Свой значок',()=>{iconFor=p;$('iconFile').click()}]);
+  if(icons[p]) items.push(['Вернуть значок',()=>{delete icons[p];save('icons',icons);render()}]);
+  if(!p.startsWith('os:')) items.push(['Скрыть',()=>{hidden.push(p);save('hidden',hidden);for(const l of [fav,dock]){const i=l.indexOf(p);if(i>=0)l.splice(i,1)}save('fav2',fav);save('dock2',dock);render()}]);
   if(N&&!p.startsWith('os:')) items.push(['О приложении',()=>N.info(p)],['Удалить',()=>N.remove(p)]);
   m.replaceChildren(...items.map(([t,f])=>{const b=document.createElement('button');b.textContent=t;b.style.display='block';b.onclick=()=>{hideMenu();f()};return b}));
   const r=el.getBoundingClientRect();
@@ -262,6 +291,7 @@ addEventListener('pointermove',e=>{
 });
 function end(e){
   if(!g) return; const s=g,a=s.app; g=null; clearTimeout(s.hold);
+  if(!s.open&&!s.app&&!s.held&&e.clientY-s.y>90){sheet($('drawer'),drawer,true);$('q').focus();return}
   if(s.sheet){const open=s.vy<-.4||(s.vy<.4&&drawer.y<.5); sheet($('drawer'),drawer,open,s.vy*1.5); return}
   if(!a) return;
   if(s.held&&s.moved&&!s.inList){ // бросили: меняем местами
@@ -278,7 +308,7 @@ addEventListener('pointerup',end); addEventListener('pointercancel',end);
 addEventListener('contextmenu',e=>e.preventDefault());
 
 const stor={y:1.05};
-const apply=()=>{save('cfg4',S);theme();render()};
+const apply=()=>{save('cfg5',S);theme();render()};
 const el=(tag,cls,text)=>{const e=document.createElement(tag);e.className=cls||'';e.textContent=text||'';return e};
 function button(box,text,fn){const b=el('button','main',text);b.onclick=fn;box.append(b)}
 const SET=[['Анимации'],['speed','Скорость анимаций',.4,2.5,.1],['damp','Гашение пружин',.4,1.8,.1],['zoom','Приближение обоев','t'],['vib','Вибрация','t'],
@@ -286,10 +316,22 @@ const SET=[['Анимации'],['speed','Скорость анимаций',.4,
 ['Значки'],['r','Форма',{'32%':'Сквиркл','50%':'Круг','16%':'Квадрат'}],
 ['Жидкое стекло'],['glass','Размытие (выкл = быстрее)','t'],['bl','Сила размытия',4,28,1],['al','Плотность стекла',.05,.5,.05],['dim','Яркость обоев',.4,1.2,.05],
 ['Часы и блокировка'],['sec','Секунды','t'],['h12','12-часовой формат','t'],['lock','Экран блокировки','t']];
+let page='О телефоне';
+function about(box){
+  const card=el('div','about'); card.append(el('b','','JokeOs'),el('small','','Версия 1.0.0')); box.append(card);
+  const add=(k,v)=>{const r=el('div','row',k);r.append(el('span','',v));box.append(r)};
+  add('Версия Android','17');
+  if(N&&N.device) for(const [k,v] of JSON.parse(N.device())) add(k,v);
+  else {add('Экран',`${Math.round(screen.width*devicePixelRatio)} × ${Math.round(screen.height*devicePixelRatio)}`);add('Язык',navigator.language);add('Ядер процессора',String(navigator.hardwareConcurrency||'—'));add('Модель, память, батарея','видны в APK')}
+}
 function build(){
-  const box=$('set'); box.replaceChildren(el('h2','','Настройки OlivOs'));
-  for(const [k,name,a,b,c] of SET){
-    if(!name){box.append(el('h3','',k));continue}
+  const box=$('set'), tabs=el('div','tabs'), groups={'О телефоне':[]}; let g;
+  for(const row of SET){if(row.length===1)g=groups[row[0]]=[];else g.push(row)}
+  groups['Защита']=[];
+  box.replaceChildren(el('h2','','Настройки'),tabs);
+  for(const name in groups){const b=el('button',name===page?'sel':'',name);b.onclick=()=>{page=name;build()};tabs.append(b)}
+  if(page==='О телефоне') about(box);
+  for(const [k,name,a,b,c] of groups[page]){
     const row=el('label','row',name), i=el(typeof a==='object'?'select':'input');
     if(a==='t'){i.type='checkbox';i.checked=S[k]}
     else if(typeof a==='object'){for(const [v,t] of Object.entries(a)){const o=el('option','',t);o.value=v;i.append(o)}i.value=S[k]}
@@ -297,19 +339,24 @@ function build(){
     i.oninput=()=>{S[k]=a==='t'?i.checked:typeof a==='object'?i.value:+i.value;apply()};
     row.append(i); box.append(row);
   }
-  box.append(el('h3','','Защита'),el('p','',code?(code.type==='pin'?'Включён PIN-код':'Включён графический ключ'):'Код не задан'));
-  button(box,'Задать PIN-код',()=>guard(()=>create('pin')));
-  button(box,'Задать графический ключ',()=>guard(()=>create('pat')));
-  if(code) button(box,'Убрать код',()=>check(()=>{code=null;save('code',null);build()}));
-  button(box,'Обои из галереи',()=>$('file').click());
-  button(box,'Убрать свои обои',()=>{save('wall',null);theme()});
-  button(box,'Показать приветствие',()=>$('welcome').classList.add('on'));
-  button(box,'Сбросить настройки',()=>{Object.assign(S,DEF);apply();build()});
+  if(page==='Защита'){
+    box.append(el('p','',code?(code.type==='pin'?'Включён PIN-код':'Включён графический ключ'):'Код не задан'));
+    button(box,'Задать PIN-код',()=>guard(()=>create('pin')));
+    button(box,'Задать графический ключ',()=>guard(()=>create('pat')));
+    if(code) button(box,'Убрать код',()=>check(()=>{code=null;save('code',null);build()}));
+  }
+  if(page==='Рабочий стол'){
+    button(box,'Обои из галереи',()=>$('file').click());
+    button(box,'Убрать свои обои',()=>{save('wall',null);theme()});
+    button(box,`Показать скрытые приложения (${hidden.length})`,()=>{hidden=[];save('hidden',hidden);render();build()});
+    button(box,'Показать приветствие',()=>$('welcome').classList.add('on'));
+    button(box,'Сбросить настройки',()=>{Object.assign(S,DEF);apply();build()});
+  }
   button(box,'Готово',()=>sheet(box,sett,false));
 }
 let tab='theme';
 const TABS={theme:'Темы',pack:'Значки',ls:'Блокировка',wall:'Обои'};
-const LIST={pack:[['glass','Стекло'],['neon','Неон'],['flat','Плоские'],['ink','Чернила'],['mono','Material'],['graphite','Графит']],ls:[['long','Длинное стекло'],['thin','Тонкие'],['stack','Столбиком'],['bold','Жирные']]};
+const LIST={pack:[['clean','Чистые'],['glass','Стекло'],['neon','Неон'],['flat','Плоские'],['ink','Чернила'],['mono','Material'],['graphite','Графит']],ls:[['long','Длинное стекло'],['thin','Тонкие'],['stack','Столбиком'],['bold','Жирные']]};
 if(N) LIST.pack.push(['system','Системные']);
 const grad=k=>WALL[k]?`${WALL[k]} center/cover`:'linear-gradient(165deg,#45506a,#10131a)';
 function shop(){
@@ -332,16 +379,21 @@ function shop(){
     }
     box.append(cards);
   }
+  button(box,'Настройки лаунчера',()=>{sheet(box,stor,false);build();sheet($('set'),sett,true)});
   if(tab==='ls') button(box,'Посмотреть блокировку',()=>$('lock').classList.add('on'));
   button(box,'Закрыть',()=>sheet(box,stor,false));
 }
 $('gear').onclick=()=>{$('gear').style.display='none';build();sheet($('set'),sett,true)};
+$('find').onclick=()=>sheet($('drawer'),drawer,true);
 $('start').onclick=()=>{save('seen',1);$('welcome').classList.remove('on')};
+$('iconFile').onchange=e=>{const f=e.target.files[0]; e.target.value=''; if(!f)return; const img=new Image();
+  img.onload=()=>{const c=document.createElement('canvas');c.width=c.height=144;const m=Math.min(img.width,img.height);c.getContext('2d').drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,144,144);icons[iconFor]=c.toDataURL('image/png');save('icons',icons);render()};
+  img.src=URL.createObjectURL(f)};
 let ly=0;
-$('lock').onpointerdown=e=>{ly=e.clientY;$('lock').setPointerCapture(e.pointerId);stop(L)};
+$('lock').onpointerdown=e=>{ly=e.clientY;$('lock').setPointerCapture(e.pointerId);$('lock').classList.add('moving');stop(L)};
 const L={y:0}, pl=()=>$('lock').style.translate=`0 ${L.y}px`;
 $('lock').onpointermove=e=>{if(e.buttons){L.y=Math.min(0,e.clientY-ly);pl()}};
-$('lock').onpointerup=$('lock').onpointercancel=()=>{const up=L.y<-90, go=up&&!code; if(up&&code)check(unlock);spring(L,'y',go?-innerHeight:0,()=>{pl();if(go&&L.y<=-innerHeight+1){$('lock').classList.remove('on');L.y=0;pl();stop(L)}},260,30)};
+$('lock').onpointerup=$('lock').onpointercancel=()=>{$('lock').classList.remove('moving'); const up=L.y<-90, go=up&&!code; if(up&&code)check(unlock);spring(L,'y',go?-innerHeight:0,()=>{pl();if(go&&L.y<=-innerHeight+1){$('lock').classList.remove('on');L.y=0;pl();stop(L)}},260,30)};
 $('file').onchange=e=>{const f=e.target.files[0]; if(!f)return; const img=new Image();
   img.onload=()=>{const k=Math.min(1,1600/img.height),c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);save('wall',c.toDataURL('image/jpeg',.85));theme()};
   img.src=URL.createObjectURL(f)};
