@@ -1,5 +1,7 @@
 name: APK
 on: [push, workflow_dispatch]
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -31,4 +33,10 @@ jobs:
           G
       - run: gradle :app:assembleDebug
       - uses: actions/upload-artifact@v4
-        with: {name: OlivOs, path: app/build/outputs/apk/debug/app-debug.apk} 
+        with: {name: OlivOs, path: app/build/outputs/apk/debug/app-debug.apk}
+      - name: Релиз
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk JokeOs.apk
+          gh release create "v1.0.0-build.${{ github.run_number }}" JokeOs.apk --title "JokeOs 1.0.0 (сборка ${{ github.run_number }})" --notes "Лаунчер JokeOs" --latest 
